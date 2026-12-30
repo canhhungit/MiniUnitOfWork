@@ -68,6 +68,9 @@ jobs:
     needs: test
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -86,21 +89,15 @@ jobs:
             dotnet pack MiniUow/MiniUow.csproj -c Release -o ./artifacts
           fi
 
+      - name: NuGet Login (Trusted Publishing OIDC)
+        id: nuget-login
+        uses: NuGet/login@v1
+        with:
+          user: canhhungit
+
       - name: Push to NuGet.org
-        env:
-          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
         run: |
-          if [ -z "$NUGET_API_KEY" ]; then
-            echo "::error title=Missing NUGET_API_KEY::Repository secret NUGET_API_KEY is not set in GitHub Actions Secrets."
-            exit 1
-          fi
-          if ! dotnet nuget push "./artifacts/*.nupkg" \
+          dotnet nuget push "./artifacts/*.nupkg" \
             --source "https://api.nuget.org/v3/index.json" \
-            --api-key "$NUGET_API_KEY" \
-            --skip-duplicate >nuget-out.log 2>&1; then
-            cat nuget-out.log >&2
-            REASON=$(grep -iE "(error|401|403|409|unauthorized|forbidden|response status)" nuget-out.log | head -n 3 | tr '\n' ' ' || true)
-            echo "::error title=NuGet.org push failed::${REASON}"
-            exit 1
-          fi
-          cat nuget-out.log
+            --api-key "${{ steps.nuget-login.outputs.NUGET_API_KEY }}" \
+            --skip-duplicate
