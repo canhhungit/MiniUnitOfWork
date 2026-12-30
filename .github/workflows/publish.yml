@@ -97,7 +97,14 @@ jobs:
 
       - name: Push to NuGet.org
         run: |
-          dotnet nuget push "./artifacts/*.nupkg" \
+          if ! dotnet nuget push "./artifacts/*.nupkg" \
             --source "https://api.nuget.org/v3/index.json" \
             --api-key "${{ steps.nuget-login.outputs.NUGET_API_KEY }}" \
-            --skip-duplicate
+            --no-symbols \
+            --skip-duplicate >nuget-out.log 2>&1; then
+            cat nuget-out.log >&2
+            REASON=$(grep -iE "(error|warn|40[0-9]|409|unauthorized|forbidden|response status)" nuget-out.log | head -n 5 | tr '\n' ' ' || true)
+            echo "::error title=NuGet.org push failed::${REASON}"
+            exit 1
+          fi
+          cat nuget-out.log
