@@ -8,6 +8,7 @@
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace MiniUow
@@ -15,12 +16,18 @@ namespace MiniUow
     public class UnitOfWork<TContext> : IRepositoryFactory, IUnitOfWork<TContext>, IUnitOfWork
         where TContext : DbContext, IDisposable
     {
+        private readonly bool _ownsContext;
         private Dictionary<Type, object> _repositories;
         private bool _disposed;
 
-        public UnitOfWork(TContext context)
+        public UnitOfWork(TContext context) : this(context, ownsContext: true)
+        {
+        }
+
+        public UnitOfWork(TContext context, bool ownsContext)
         {
             Context = context ?? throw new ArgumentNullException(nameof(context));
+            _ownsContext = ownsContext;
         }
 
         public IRepository<TEntity> GetRepository<TEntity>() where TEntity : class
@@ -48,16 +55,16 @@ namespace MiniUow
             return Context.SaveChanges();
         }
 
-        public async Task<int> SaveChangesAsync()
+        public async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
         {
             ThrowIfDisposed();
-            return await Context.SaveChangesAsync().ConfigureAwait(false);
+            return await Context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         }
-        
+
         public void Dispose()
         {
             Dispose(true);
-  	        GC.SuppressFinalize(this);
+            GC.SuppressFinalize(this);
         }
 
         protected virtual void Dispose(bool disposing)
@@ -69,11 +76,12 @@ namespace MiniUow
 
             if (disposing)
             {
-                // clear repositories
                 _repositories?.Clear();
 
-                // dispose the db context.
-                Context.Dispose();
+                if (_ownsContext)
+                {
+                    Context.Dispose();
+                }
             }
 
             _disposed = true;

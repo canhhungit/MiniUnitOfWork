@@ -71,16 +71,16 @@ namespace CommonUtil.Cache
     public class DFCahce<T> where T : ICacheEntity
     {
         private readonly ICacheService cacheService;
-        private readonly ICacheService cacheRedisService;
         public string Key;
         private readonly Func<string, List<T>> Create;
         private readonly Func<string, DateTime, DateTime, List<T>> Update;
         private readonly Func<string, string> GetUpdateKey;
-        public DFCahce(Func<string, List<T>> _Create, Func<string, DateTime, DateTime, List<T>> _Update, Func<string, string> _GetUpdateKey)
+        public DFCahce(Func<string, List<T>> _Create, Func<string, DateTime, DateTime, List<T>> _Update, Func<string, string> _GetUpdateKey, ICacheService _cacheService = null)
         {
             Create = _Create;
             Update = _Update;
             GetUpdateKey = _GetUpdateKey;
+            cacheService = _cacheService;
         }
 
         public List<T> GetVal()

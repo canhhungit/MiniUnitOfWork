@@ -1,24 +1,24 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>netstandard2.0</TargetFramework>
-    <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
-    <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
-    <PackageLicenseFile></PackageLicenseFile>
+    <TargetFrameworks>netstandard2.0;net8.0</TargetFrameworks>
+    <LangVersion>9.0</LangVersion>
+    <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    <PackageId>MiniUow</PackageId>
+    <Version>4.0.0</Version>
     <Authors>CanhHungIT</Authors>
-    <Description>Generic Repository Pattern and Unit Of Work for C# .Net Core</Description>
-    <Copyright>Copyright ©2020 CanhHungIT</Copyright>
+    <Description>Lightweight Generic Repository Pattern and Unit of Work for Entity Framework Core (.NET Standard 2.0 &amp; .NET 8+).</Description>
+    <Copyright>Copyright ©2020-2026 CanhHungIT</Copyright>
     <PackageProjectUrl>https://github.com/canhhungit/MiniUnitOfWork</PackageProjectUrl>
     <RepositoryUrl>https://github.com/canhhungit/MiniUnitOfWork</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
-    <PackageTags>GenericRepositoryPattern UnitOfWorkPattern .NetCore Entity Framework Core entity-framework-core EF Data O/RM unitofwork Unit Of Work unit-of-work</PackageTags>
-    <PackageReleaseNotes>Add function getall with selector</PackageReleaseNotes>
+    <PackageTags>GenericRepositoryPattern UnitOfWorkPattern .NetCore .NET8 EntityFrameworkCore entity-framework-core EF Data ORM unitofwork unit-of-work</PackageTags>
+    <PackageReleaseNotes>v4.0.0: Multi-target netstandard2.0 (EF Core 3.1) and net8.0 (EF Core 8.0), fix Delete(id) tracked-entity conflict, materialize Paginate queries, fix DI DbContext lifecycle &amp; single-instance scoping, support value-type projections, CancellationToken, and parameterized Dynamic LINQ.</PackageReleaseNotes>
     <NeutralLanguage>en</NeutralLanguage>
-    <Version>3.0.0</Version>
-    <PackageIcon></PackageIcon>
-    <PackageIconUrl />
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
-	<PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
 
   <ItemGroup>
@@ -26,18 +26,22 @@
     <Compile Remove="IRepositoryReadOnly.cs" />
     <Compile Remove="RepositoryAsync.cs" />
     <Compile Remove="RepositoryReadOnly.cs" />
-	<None Include="README.md" Pack="true" PackagePath="\"/>
+    <None Remove="ico.jpg" />
+    <None Include="README.md" Pack="true" PackagePath="\" />
   </ItemGroup>
 
   <ItemGroup>
-    <None Remove="ico.jpg" />
-    <None Remove="ico.jpg" />
+    <PackageReference Include="System.Linq.Dynamic.Core" Version="1.8.2" />
   </ItemGroup>
 
-  <ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'netstandard2.0'">
     <PackageReference Include="Microsoft.EntityFrameworkCore" Version="3.1.32" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="3.1.32" />
-    <PackageReference Include="System.Linq.Dynamic.Core" Version="1.6.0" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' == 'net8.0'">
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="8.0.34" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="8.0.34" />
   </ItemGroup>
 
 </Project>

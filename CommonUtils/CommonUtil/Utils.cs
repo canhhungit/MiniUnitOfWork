@@ -480,8 +480,6 @@ namespace CommonUtil
             'Ă', 'Â', 'Đ', 'Ê', 'Ô', 'Ơ', 'Ư'
         };
 
-        private static readonly char[] convertTable;
-
 
         #region readXml
 

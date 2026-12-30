@@ -7,17 +7,26 @@
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace MiniUow.DependencyInjection
 {
     public static class UnitOfWorkServiceCollectionExtentions
     {
+        private static void RegisterContextUnitOfWork<TContext>(IServiceCollection services)
+            where TContext : DbContext
+        {
+            services.AddScoped<UnitOfWork<TContext>>(sp =>
+                new UnitOfWork<TContext>(sp.GetRequiredService<TContext>(), ownsContext: false));
+            services.AddScoped<IUnitOfWork<TContext>>(sp => sp.GetRequiredService<UnitOfWork<TContext>>());
+        }
+
         public static IServiceCollection AddUnitOfWork<TContext>(this IServiceCollection services)
             where TContext : DbContext
         {
-            services.AddScoped<IRepositoryFactory, UnitOfWork<TContext>>();
-            services.AddScoped<IUnitOfWork, UnitOfWork<TContext>>();
-            services.AddScoped<IUnitOfWork<TContext>, UnitOfWork<TContext>>();
+            RegisterContextUnitOfWork<TContext>(services);
+            services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<UnitOfWork<TContext>>());
+            services.AddScoped<IRepositoryFactory>(sp => sp.GetRequiredService<UnitOfWork<TContext>>());
             return services;
         }
 
@@ -25,8 +34,10 @@ namespace MiniUow.DependencyInjection
             where TContext1 : DbContext
             where TContext2 : DbContext
         {
-            services.AddScoped<IUnitOfWork<TContext1>, UnitOfWork<TContext1>>();
-            services.AddScoped<IUnitOfWork<TContext2>, UnitOfWork<TContext2>>();
+            RegisterContextUnitOfWork<TContext1>(services);
+            RegisterContextUnitOfWork<TContext2>(services);
+            services.TryAddScoped<IUnitOfWork>(sp => sp.GetRequiredService<UnitOfWork<TContext1>>());
+            services.TryAddScoped<IRepositoryFactory>(sp => sp.GetRequiredService<UnitOfWork<TContext1>>());
             return services;
         }
 
@@ -36,10 +47,11 @@ namespace MiniUow.DependencyInjection
             where TContext2 : DbContext
             where TContext3 : DbContext
         {
-            services.AddScoped<IUnitOfWork<TContext1>, UnitOfWork<TContext1>>();
-            services.AddScoped<IUnitOfWork<TContext2>, UnitOfWork<TContext2>>();
-            services.AddScoped<IUnitOfWork<TContext3>, UnitOfWork<TContext3>>();
-
+            RegisterContextUnitOfWork<TContext1>(services);
+            RegisterContextUnitOfWork<TContext2>(services);
+            RegisterContextUnitOfWork<TContext3>(services);
+            services.TryAddScoped<IUnitOfWork>(sp => sp.GetRequiredService<UnitOfWork<TContext1>>());
+            services.TryAddScoped<IRepositoryFactory>(sp => sp.GetRequiredService<UnitOfWork<TContext1>>());
             return services;
         }
 
@@ -50,11 +62,12 @@ namespace MiniUow.DependencyInjection
             where TContext3 : DbContext
             where TContext4 : DbContext
         {
-            services.AddScoped<IUnitOfWork<TContext1>, UnitOfWork<TContext1>>();
-            services.AddScoped<IUnitOfWork<TContext2>, UnitOfWork<TContext2>>();
-            services.AddScoped<IUnitOfWork<TContext3>, UnitOfWork<TContext3>>();
-            services.AddScoped<IUnitOfWork<TContext4>, UnitOfWork<TContext4>>();
-
+            RegisterContextUnitOfWork<TContext1>(services);
+            RegisterContextUnitOfWork<TContext2>(services);
+            RegisterContextUnitOfWork<TContext3>(services);
+            RegisterContextUnitOfWork<TContext4>(services);
+            services.TryAddScoped<IUnitOfWork>(sp => sp.GetRequiredService<UnitOfWork<TContext1>>());
+            services.TryAddScoped<IRepositoryFactory>(sp => sp.GetRequiredService<UnitOfWork<TContext1>>());
             return services;
         }
     }

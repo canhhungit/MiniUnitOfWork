@@ -4,7 +4,7 @@
     <TargetFramework>netstandard2.0</TargetFramework>
     <Description>Simple utilities, data types, and extensibility frameworks, caching, and serialization.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
+    <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
     <PackageRequireLicenseAcceptance>true</PackageRequireLicenseAcceptance>
     <Copyright>Copyright ©2020</Copyright>
     <PackageProjectUrl>https://github.com/canhhungit/MiniUnitOfWork/tree/master/CommonUtils/CommonUtil</PackageProjectUrl>
@@ -19,6 +19,7 @@
     <PackageId>MiniUtils</PackageId>
     <Product>MiniUtils</Product>
     <PackageLicenseFile></PackageLicenseFile>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
 
   <ItemGroup>
@@ -37,6 +38,7 @@
       <Pack>True</Pack>
       <PackagePath></PackagePath>
     </None>
+    <None Include="README.md" Pack="true" PackagePath="\" />
   </ItemGroup>
 
 </Project>

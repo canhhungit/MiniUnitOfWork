@@ -1,117 +1,123 @@
-# Generic Repository Pattern and Unit Of Work for C# .net Core
+# Generic Repository Pattern and Unit Of Work for Entity Framework Core
 
-A simple lean & clean generic repository pattern and unit of work for .net core abstraction layer EntityFramework Core.
+[![Build, Test & Publish MiniUow](https://github.com/canhhungit/MiniUnitOfWork/actions/workflows/publish.yml/badge.svg)](https://github.com/canhhungit/MiniUnitOfWork/actions/workflows/publish.yml)
+[![NuGet Version](https://img.shields.io/nuget/v/MiniUow.svg)](https://www.nuget.org/packages/MiniUow/)
 
-[![Build status](https://ci.appveyor.com/api/projects/status/kju8o0abk7yiep22/branch/master?svg=true)](https://ci.appveyor.com/project/canhhungit/miniunitofwork/branch/master)  
-[![NuGet Badge](https://buildstats.info/nuget/MiniUow)](https://www.nuget.org/packages/MiniUow/)
+A lightweight, clean **Generic Repository Pattern** and **Unit of Work** abstraction layer for Entity Framework Core.
 
-MiniUow supports the following platforms:
+## Supported Target Frameworks
 
-.NET Platform Standard
-
-.NET Core
+- `.NET 8.0+` (`net8.0` → Entity Framework Core `8.0.x`)
+- `.NET Standard 2.0` (`netstandard2.0` → Entity Framework Core `3.1.x` / .NET Framework 4.6.1+)
 
 ## Installation
 
-The simplest method to install MiniUow into your solution/project is to use NuGet.:
+### NuGet.org
 
 ```bash
-    nuget Install-Package MiniUow
+dotnet add package MiniUow
 ```
 
-Or via the DotNet Cli
+### GitHub Packages
+
+Add the GitHub Packages source (once), then install:
 
 ```bash
-    dotnet add package MiniUow
+dotnet nuget add source "https://nuget.pkg.github.com/canhhungit/index.json" --name github-canhhungit
+dotnet add package MiniUow
 ```
-
-Check out [Nuget package page](https://www.nuget.org/packages/MiniUow/) for more details.
 
 ## Documentation
 
-Startup.cs
+### `Program.cs` / `Startup.cs`
 
 ```csharp
-//Use the MiniUow Dependency Injection to set up the Unit of Work.
-//using MiniUow.DependencyInjection;
-public void ConfigureServices(IServiceCollection services)
-{
-    //---------Other Code-----------
-	//.AddUnitOfWork<SampleContext>();
+using MiniUow.DependencyInjection;
 
-    //Sample for SQL Server:
-    services.AddDbContext<SampleContext>(options =>
-        options.UseSqlServer(Configuration.GetConnectionString("SampleDatabase"))).AddUnitOfWork<SampleContext>();
-
-	//Sample for Postgresql:
-    //services.AddEntityFrameworkNpgsql().AddDbContext<SampleContext>(opt =>
-    //    opt.UseNpgsql(Configuration.GetConnectionString("SampleDatabase"))).AddUnitOfWork<SampleContext>();
-
-    //Sample for MySQL:
-    //services.AddDbContext<SampleContext>(options =>
-    //    options.UseMySql(Configuration.GetConnectionString("SampleDatabase"))).AddUnitOfWork<SampleContext>();
-    //---------Other Code-----------
-}
+services
+    .AddDbContext<SampleContext>(options =>
+        options.UseSqlServer(Configuration.GetConnectionString("SampleDatabase")))
+    .AddUnitOfWork<SampleContext>();
 ```
 
-Controller or Services
+### Controller / Service Usage
 
 ```csharp
 private readonly IUnitOfWork _uow;
-public ClassConstructor(IUnitOfWork unit)
+
+public UserService(IUnitOfWork unitOfWork)
 {
-    _uow = unit;
+    _uow = unitOfWork;
 }
 
-public async Task ActionMethod(string value)
+public async Task QueryExamplesAsync(string value, CancellationToken ct)
 {
-    //Demo Exists method
-    bool isExists = _uow.GetRepository<TblUser>().Exists(p => p.Username == value);
-    isExists = await _uow.GetRepository<TblUser>().ExistsAsync(p => p.Username == value);
+    var repo = _uow.GetRepository<TblUser>();
 
-    //Get with size
-    var query = _uow.GetRepository<TblUser>().GetPagedList(index: 0, size: int.MaxValue);
+    // Exists check with CancellationToken
+    bool isExists = await repo.ExistsAsync(p => p.Username == value, ct);
 
-    //Get with predicate
-    var data = _uow.GetRepository<TblUser>().GetPagedList(
-       predicate: p => p.Username.Contains(value) || p.Email.Contains(value) || p.Name.Contains(value),
-       orderBy: p => p.OrderBy(p => p.Username),
-       include: p => p.Include(x => x.TblUserGroup),
-       index: 0,
-       size: 20);
+    // Strongly-typed paged query
+    var page = await repo.GetPagedListAsync(
+        predicate: p => p.Username.Contains(value) || p.Email.Contains(value),
+        orderBy: q => q.OrderBy(p => p.Username),
+        include: q => q.Include(x => x.TblUserGroup),
+        index: 0,
+        size: 20,
+        cancellationToken: ct);
 
-    //Get with predicate dynamic
-    var data = _uow.GetRepository<TblUser>().GetPagedList(
-       predicate: "Username = '" + value + "'",
-       orderBy: "Username desc"),
-       include: p => p.Include(x => x.TblUserGroup),
-       index: 0,
-       size: 20);
+    // Parameterized Dynamic LINQ (safe against query injection)
+    var dynamicPage = await repo.GetPagedListAsync(
+        predicate: "Username == @0 && IsActive == @1",
+        orderBy: "Username desc",
+        include: q => q.Include(x => x.TblUserGroup),
+        index: 0,
+        size: 20,
+        cancellationToken: ct,
+        predicateArgs: new object[] { value, true });
 
-    //Get with predicate and return another Class
-    var items = _uow.GetRepository<TblUser>().GetPagedList(b => new { Username = b.Username, Name = b.Name });
+    // Project directly to value types or DTOs
+    var ids = repo.GetAll(selector: u => u.Id).ToList();
+    var summaries = await repo.GetPagedListAsync(
+        selector: u => new { u.Username, u.Name },
+        cancellationToken: ct);
 }
 
-public TblUser Create()
+public async Task<TblUser> CreateAsync(CancellationToken ct)
 {
-    var user = new TblUser();
-    user.Username = "MiniUow";
-    user.CreateDate = DateTime.Now;
-    var data = _uow.GetRepository<TblUser>().Add(user);
-    _uow.SaveChanges();
-    return data;
+    var user = new TblUser
+    {
+        Username = "MiniUow",
+        CreateDate = DateTime.UtcNow
+    };
+
+    var created = await _uow.GetRepository<TblUser>().AddAsync(user, ct);
+    await _uow.SaveChangesAsync(ct);
+    return created;
 }
 
 public void Update(string value)
 {
-    // If update data get funtion, need add disableTracking: false because default is true
-    var user = _uow.GetRepository<TblUser>().FirstOrDefault( p=> p.Username == value, disableTracking: false);
-    user.UpdateDate = DateTime.Now;
-    var data = _uow.GetRepository<TblUser>().Update(user);
+    // Pass disableTracking: false when loading an entity for update
+    var user = _uow.GetRepository<TblUser>().FirstOrDefault(
+        p => p.Username == value,
+        disableTracking: false);
+
+    if (user != null)
+    {
+        user.UpdateDate = DateTime.UtcNow;
+        _uow.GetRepository<TblUser>().Update(user);
+        _uow.SaveChanges();
+    }
+}
+
+public void DeleteById(int id)
+{
+    _uow.GetRepository<TblUser>().Delete(id);
     _uow.SaveChanges();
 }
 ```
 
 ## License
 
-MiniUow is developed and supported for free.
+MIT © [CanhHungIT](https://github.com/canhhungit/MiniUnitOfWork)

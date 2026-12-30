@@ -7,6 +7,7 @@
 
 using Microsoft.EntityFrameworkCore;
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace MiniUow
@@ -14,7 +15,7 @@ namespace MiniUow
     public interface IUnitOfWork : IDisposable
     {
         /// <summary>
-        /// Gets the specified repository for the <typeparamref name="T"/>.
+        /// Gets the specified repository for the <typeparamref name="TEntity"/>.
         /// </summary>
         /// <typeparam name="TEntity"></typeparam>
         /// <returns></returns>
@@ -27,10 +28,11 @@ namespace MiniUow
         int SaveChanges();
 
         /// <summary>
-        /// Saves all changes made in this context to the database.
+        /// Saves all changes made in this context to the database asynchronously.
         /// </summary>
+        /// <param name="cancellationToken"></param>
         /// <returns></returns>
-        Task<int> SaveChangesAsync();
+        Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
     }
 
     public interface IUnitOfWork<TContext> : IUnitOfWork where TContext : DbContext

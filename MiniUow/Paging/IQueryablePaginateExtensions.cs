@@ -18,6 +18,18 @@ namespace MiniUow.Paging
         public static async Task<IPaginate<T>> ToPaginateAsync<T>(this IQueryable<T> source, int index, int size,
             int from = 0, CancellationToken cancellationToken = default(CancellationToken))
         {
+            if (source == null)
+            {
+                throw new ArgumentNullException(nameof(source));
+            }
+            if (index < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(index), "Page index must be >= 0.");
+            }
+            if (size <= 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(size), "Page size must be > 0.");
+            }
             if (from > index)
             {
                 throw new ArgumentException($"From: {from} > Index: {index}, must From <= Index");

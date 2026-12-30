@@ -5,7 +5,6 @@
 // </copyright>
 //-----------------------------------------------------------------------
 
-using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
@@ -22,20 +21,35 @@ namespace MiniUow
         /// <returns></returns>
         int ExecuteSqlCommand(string sql, params object[] parameters);
 
-        ///// <summary>
-        ///// Uses raw SQL queries to fetch the specified <typeparamref name="T"/> data.
-        ///// </summary>
-        ///// <typeparam name="T">The type of the entity.</typeparam>
-        ///// <param name="sql">The raw SQL.</param>
-        ///// <param name="parameters">The parameters.</param>
-        ///// <returns>An <see cref="IQueryable{T}"/> that contains elements that satisfy the condition specified by raw SQL.</returns>
-        //IQueryable<T> FromSql<T>(string sql, params object[] parameters) where T : class;
+        /// <summary>
+        /// Executes the specified raw SQL command asynchronously.
+        /// </summary>
+        /// <param name="sql"></param>
+        /// <param name="cancellationToken"></param>
+        /// <returns></returns>
+        Task<int> ExecuteSqlCommandAsync(string sql, CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Executes the specified raw SQL command asynchronously with parameters.
+        /// </summary>
+        /// <param name="sql"></param>
+        /// <param name="parameters"></param>
+        /// <param name="cancellationToken"></param>
+        /// <returns></returns>
+        Task<int> ExecuteSqlCommandAsync(string sql, IEnumerable<object> parameters, CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Adds a new entity synchronously.
         /// </summary>
         /// <param name="entity">The entity to Add.</param>
         T Add(T entity);
+
+        /// <summary>
+        /// Adds a new entity asynchronously.
+        /// </summary>
+        /// <param name="entity">The entity to Add.</param>
+        /// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+        Task<T> AddAsync(T entity, CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Adds a range of entities synchronously.
@@ -53,7 +67,7 @@ namespace MiniUow
         /// Adds a range of entities asynchronously.
         /// </summary>
         /// <param name="entities">The entities to Add.</param>
-        /// <returns>A <see cref="Task"/> that represents the asynchronous Add operation.</returns>
+        /// <returns>A <see cref="Task" /> that represents the asynchronous Add operation.</returns>
         Task AddAsync(params T[] entities);
 
         /// <summary>
@@ -62,7 +76,7 @@ namespace MiniUow
         /// <param name="entities">The entities to Add.</param>
         /// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
         /// <returns>A <see cref="Task"/> that represents the asynchronous Add operation.</returns>
-        Task AddAsync(IEnumerable<T> entities, CancellationToken cancellationToken = default(CancellationToken));
+        Task AddAsync(IEnumerable<T> entities, CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Deletes the specified entity.

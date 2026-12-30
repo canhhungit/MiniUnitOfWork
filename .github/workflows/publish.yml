@@ -1,38 +1,106 @@
-name: Publish to GitHub Packages
+name: Build, Test & Publish MiniUow
 
 on:
   push:
     branches:
-      - main
+      - master
+    tags:
+      - 'v*'
+  pull_request:
+    branches:
+      - master
   workflow_dispatch:
 
 jobs:
-  publish:
+  test:
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: write
-
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup .NET
+      - name: Setup .NET 8
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 8.x # Or the version you prefer
+          dotnet-version: '8.0.x'
 
       - name: Restore dependencies
-        run: dotnet restore MiniUow/MiniUow.csproj
+        run: dotnet restore MiniUow.sln
 
-      - name: Build
-        run: dotnet build MiniUow/MiniUow.csproj --configuration Release --no-restore
+      - name: Build solution (Warnings as Errors)
+        run: dotnet build MiniUow.sln -c Release --no-restore -warnaserror
 
-      - name: Pack
-        run: dotnet pack MiniUow/MiniUow.csproj --configuration Release --no-build --output nupkg
+      - name: Run unit & integration tests
+        run: dotnet test MiniUow.sln -c Release --no-build --verbosity normal
+
+  publish-github:
+    needs: test
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Pack MiniUow
+        run: |
+          if [[ "${GITHUB_REF_TYPE}" == "tag" && "${GITHUB_REF_NAME}" == v* ]]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+            dotnet pack MiniUow/MiniUow.csproj -c Release -o ./artifacts /p:Version="$VERSION" /p:PackageVersion="$VERSION"
+          else
+            dotnet pack MiniUow/MiniUow.csproj -c Release -o ./artifacts
+          fi
 
       - name: Push to GitHub Packages
         run: |
-          dotnet nuget push nupkg/*.nupkg \
+          dotnet nuget push "./artifacts/*.nupkg" \
             --source "https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json" \
-            --api-key ${{ secrets.GITHUB_TOKEN }}
+            --api-key "${{ secrets.GITHUB_TOKEN }}" \
+            --skip-duplicate
+
+  publish-nuget:
+    needs: test
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Pack MiniUow
+        run: |
+          if [[ "${GITHUB_REF_TYPE}" == "tag" && "${GITHUB_REF_NAME}" == v* ]]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+            dotnet pack MiniUow/MiniUow.csproj -c Release -o ./artifacts /p:Version="$VERSION" /p:PackageVersion="$VERSION"
+          else
+            dotnet pack MiniUow/MiniUow.csproj -c Release -o ./artifacts
+          fi
+
+      - name: Push to NuGet.org
+        env:
+          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+        run: |
+          if [ -z "$NUGET_API_KEY" ]; then
+            echo "::error title=Missing NUGET_API_KEY::Repository secret NUGET_API_KEY is not set in GitHub Actions Secrets."
+            exit 1
+          fi
+          if ! dotnet nuget push "./artifacts/*.nupkg" \
+            --source "https://api.nuget.org/v3/index.json" \
+            --api-key "$NUGET_API_KEY" \
+            --skip-duplicate >nuget-out.log 2>&1; then
+            cat nuget-out.log >&2
+            REASON=$(grep -iE "(error|401|403|409|unauthorized|forbidden|response status)" nuget-out.log | head -n 3 | tr '\n' ' ' || true)
+            echo "::error title=NuGet.org push failed::${REASON}"
+            exit 1
+          fi
+          cat nuget-out.log

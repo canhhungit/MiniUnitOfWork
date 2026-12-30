@@ -15,6 +15,18 @@ namespace MiniUow.Paging
     {
         internal Paginate(IEnumerable<T> source, int index, int size, int from)
         {
+            if (source == null)
+            {
+                throw new ArgumentNullException(nameof(source));
+            }
+            if (index < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(index), "Page index must be >= 0.");
+            }
+            if (size <= 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(size), "Page size must be > 0.");
+            }
             if (from > index)
             {
                 throw new ArgumentException($"indexFrom: {from} > pageIndex: {index}, must indexFrom <= pageIndex");
@@ -28,7 +40,7 @@ namespace MiniUow.Paging
                 Count = querable.Count();
                 Pages = (int)Math.Ceiling(Count / (double)Size);
 
-                Items = querable.Skip((Index - From) * Size).Take(Size);
+                Items = querable.Skip((Index - From) * Size).Take(Size).ToList();
             }
             else
             {
@@ -41,13 +53,13 @@ namespace MiniUow.Paging
                 Count = enumerable.Count;
                 Pages = (int)Math.Ceiling(Count / (double)Size);
 
-                Items = enumerable.Skip((Index - From) * Size).Take(Size);
+                Items = enumerable.Skip((Index - From) * Size).Take(Size).ToList();
             }
         }
 
         internal Paginate()
         {
-            Items = new T[0];
+            Items = Array.Empty<T>();
         }
 
         public int From { get; set; }
@@ -60,12 +72,27 @@ namespace MiniUow.Paging
         public bool HasNext => Index - From + 1 < Pages;
     }
 
-
     internal class Paginate<TSource, TResult> : IPaginate<TResult>
     {
         public Paginate(IEnumerable<TSource> source, Func<IEnumerable<TSource>, IEnumerable<TResult>> converter,
             int index, int size, int from)
         {
+            if (source == null)
+            {
+                throw new ArgumentNullException(nameof(source));
+            }
+            if (converter == null)
+            {
+                throw new ArgumentNullException(nameof(converter));
+            }
+            if (index < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(index), "Page index must be >= 0.");
+            }
+            if (size <= 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(size), "Page size must be > 0.");
+            }
             if (from > index)
             {
                 throw new ArgumentException($"From: {from} > Index: {index}, must From <= Index");
@@ -81,7 +108,7 @@ namespace MiniUow.Paging
 
                 var items = queryable.Skip((Index - From) * Size).Take(Size).ToArray();
 
-                Items = (converter(items));
+                Items = converter(items).ToList();
             }
             else
             {
@@ -95,20 +122,28 @@ namespace MiniUow.Paging
 
                 var items = enumerable.Skip((Index - From) * Size).Take(Size).ToArray();
 
-                Items = (converter(items));
+                Items = converter(items).ToList();
             }
         }
 
-
         public Paginate(IPaginate<TSource> source, Func<IEnumerable<TSource>, IEnumerable<TResult>> converter)
         {
+            if (source == null)
+            {
+                throw new ArgumentNullException(nameof(source));
+            }
+            if (converter == null)
+            {
+                throw new ArgumentNullException(nameof(converter));
+            }
+
             Index = source.Index;
             Size = source.Size;
             From = source.From;
             Count = source.Count;
             Pages = source.Pages;
 
-            Items = (converter(source.Items));
+            Items = converter(source.Items).ToList();
         }
 
         public int Index { get; }
